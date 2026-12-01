@@ -5,7 +5,11 @@ import { MODO_DEMO } from '../config.js';
 import { esUrlSegura, euros } from '../utils.js';
 import Proximamente from './Proximamente.jsx';
 
-const VACIO = { comprador: '', emailComprador: '', telComprador: '', nombre: '', apellidos: '', telefono: '', email: '', dedicatoria: '', website: '' };
+const VACIO = {
+  compradorNombre: '', compradorApellidos: '', emailComprador: '', telComprador: '',
+  para: '', nombre: '', apellidos: '', telefono: '', email: '', dedicatoria: '', website: '',
+};
+const TELEFONO = { type: 'tel', maxLength: 30, pattern: '[^0-9]*([0-9][^0-9]*){9,}', title: 'Al menos 9 dígitos' };
 
 function Campo({ id, etiqueta, opcional, ...props }) {
   return (
@@ -47,8 +51,20 @@ export default function Regalo({ pagoCancelado }) {
     if (!e.currentTarget.reportValidity()) return;
     setEnviando(true);
     try {
-      const limpio = Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, v.trim()]));
-      const r = await api.comprarRegalo(limpio);
+      const d = Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, v.trim()]));
+      // "Para mí": la tarjeta lleva los datos de quien compra.
+      const paraMi = d.para === 'mi';
+      const r = await api.comprarRegalo({
+        comprador: `${d.compradorNombre} ${d.compradorApellidos}`,
+        emailComprador: d.emailComprador,
+        telComprador: d.telComprador,
+        nombre: paraMi ? d.compradorNombre : d.nombre,
+        apellidos: paraMi ? d.compradorApellidos : d.apellidos,
+        telefono: paraMi ? d.telComprador : d.telefono,
+        email: paraMi ? d.emailComprador : d.email,
+        dedicatoria: paraMi ? '' : d.dedicatoria,
+        website: d.website,
+      });
       // Solo se sale de la web hacia el pago de Stripe, nunca a otra dirección que devuelva el servidor.
       if (!MODO_DEMO && !esUrlSegura(r.url, ['checkout.stripe.com'])) throw new Error('No se pudo iniciar el pago. Inténtalo de nuevo en unos minutos.');
       window.location.assign(r.url);
@@ -90,23 +106,46 @@ export default function Regalo({ pagoCancelado }) {
           <p className="aviso text-sm" role="status">Has cancelado el pago y la tarjeta no se ha comprado. Puedes intentarlo de nuevo cuando quieras.</p>
         )}
         <h2 className="font-bold text-2xl">Tus datos</h2>
-        <Campo id="comprador" etiqueta="Nombre y apellidos" autoComplete="name" maxLength={100} value={datos.comprador} onChange={set('comprador')} />
-        <Campo id="emailComprador" etiqueta="Correo electrónico" type="email" autoComplete="email" maxLength={150} value={datos.emailComprador} onChange={set('emailComprador')} />
-        <Campo id="telComprador" etiqueta="Teléfono" type="tel" autoComplete="tel" maxLength={30} pattern="[^0-9]*([0-9][^0-9]*){9,}" title="Al menos 9 dígitos" value={datos.telComprador} onChange={set('telComprador')} />
-
-        <h2 className="font-bold text-2xl pt-3">Para quién es</h2>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Campo id="nombre" etiqueta="Nombre" maxLength={60} value={datos.nombre} onChange={set('nombre')} />
-          <Campo id="apellidos" etiqueta="Apellidos" maxLength={80} value={datos.apellidos} onChange={set('apellidos')} />
+          <Campo id="compradorNombre" etiqueta="Nombre" autoComplete="given-name" maxLength={60} value={datos.compradorNombre} onChange={set('compradorNombre')} />
+          <Campo id="compradorApellidos" etiqueta="Apellidos" autoComplete="family-name" maxLength={80} value={datos.compradorApellidos} onChange={set('compradorApellidos')} />
         </div>
-        <Campo id="telefono" etiqueta="Teléfono" opcional type="tel" maxLength={30} pattern="[^0-9]*([0-9][^0-9]*){9,}" title="Al menos 9 dígitos" value={datos.telefono} onChange={set('telefono')} />
-        <Campo id="email" etiqueta="Correo electrónico" opcional type="email" maxLength={150} value={datos.email} onChange={set('email')} />
-        <div>
-          <label htmlFor="dedicatoria" className="block text-sm font-semibold mb-1.5">
-            Dedicatoria <span className="font-normal text-[#8fa4ba]">(opcional)</span>
-          </label>
-          <textarea id="dedicatoria" className="campo" rows={3} maxLength={300} value={datos.dedicatoria} onChange={set('dedicatoria')} placeholder="¡Feliz Navidad!" />
-        </div>
+        <Campo id="emailComprador" etiqueta="Correo electrónico" type="email" autoComplete="email" maxLength={150} value={datos.emailComprador} onChange={set('emailComprador')} />
+        <Campo id="telComprador" etiqueta="Teléfono" autoComplete="tel" {...TELEFONO} value={datos.telComprador} onChange={set('telComprador')} />
+
+        <fieldset className="pt-3">
+          <legend className="font-bold text-2xl">¿Para quién es?</legend>
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            {[
+              ['mi', 'Para mí'],
+              ['otra', 'Para otra persona'],
+            ].map(([valor, texto]) => (
+              <label key={valor} className={`opcion text-center cursor-pointer py-3 ${datos.para === valor ? 'activa' : ''}`}>
+                <input type="radio" name="para" value={valor} required checked={datos.para === valor} onChange={set('para')} className="sr-only" />
+                {texto}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {datos.para === 'mi' && <p className="text-sm text-[#adc8dd]">La tarjeta irá a tu nombre, con los datos que has puesto arriba.</p>}
+
+        {datos.para === 'otra' && (
+          <>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Campo id="nombre" etiqueta="Nombre" maxLength={60} value={datos.nombre} onChange={set('nombre')} />
+              <Campo id="apellidos" etiqueta="Apellidos" maxLength={80} value={datos.apellidos} onChange={set('apellidos')} />
+            </div>
+            <Campo id="telefono" etiqueta="Teléfono" {...TELEFONO} value={datos.telefono} onChange={set('telefono')} />
+            <Campo id="email" etiqueta="Correo electrónico" type="email" maxLength={150} value={datos.email} onChange={set('email')} />
+            <div>
+              <label htmlFor="dedicatoria" className="block text-sm font-semibold mb-1.5">
+                Dedicatoria <span className="font-normal text-[#8fa4ba]">(opcional)</span>
+              </label>
+              <textarea id="dedicatoria" className="campo" rows={3} maxLength={300} value={datos.dedicatoria} onChange={set('dedicatoria')} placeholder="¡Feliz Navidad!" />
+            </div>
+          </>
+        )}
 
         {/* Campo trampa anti-spam: las personas no lo ven; si llega relleno, el servidor lo descarta. */}
         <div className="trampa" aria-hidden="true">
