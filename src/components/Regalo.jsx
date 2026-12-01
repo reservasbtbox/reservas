@@ -116,8 +116,8 @@ export default function Regalo({ pagoCancelado }) {
           <Campo id="nombre" etiqueta="Nombre" maxLength={60} value={datos.nombre} onChange={set('nombre')} />
           <Campo id="apellidos" etiqueta="Apellidos" maxLength={80} value={datos.apellidos} onChange={set('apellidos')} />
         </div>
-        <Campo id="telefono" etiqueta="Teléfono" {...TELEFONO} value={datos.telefono} onChange={set('telefono')} />
-        <Campo id="email" etiqueta="Correo electrónico" type="email" maxLength={150} value={datos.email} onChange={set('email')} />
+        <Campo id="telefono" etiqueta="Teléfono" opcional {...TELEFONO} value={datos.telefono} onChange={set('telefono')} />
+        <Campo id="email" etiqueta="Correo electrónico" opcional type="email" maxLength={150} value={datos.email} onChange={set('email')} />
         <div>
           <label htmlFor="dedicatoria" className="block text-sm font-semibold mb-1.5">
             Dedicatoria <span className="font-normal text-[#8fa4ba]">(opcional)</span>
