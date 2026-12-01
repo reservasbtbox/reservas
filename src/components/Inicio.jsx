@@ -4,6 +4,7 @@ import fotoFamilia from '../assets/familia.jpg';
 import fotoHorario from '../assets/horario.jpg';
 import fotoPareja from '../assets/pareja.jpg';
 import fotoSolo from '../assets/solo.jpg';
+import fotoTarjeta from '../assets/tarjeta-regalo.jpg';
 import { PROXIMAMENTE } from '../config.js';
 import { duracion, euros } from '../utils.js';
 import { Amanecer, Candado, Corazon, Familia, Libro, Luna, Pareja, Persona, Pesa, Reloj, Tableta } from './Iconos.jsx';
@@ -103,12 +104,7 @@ function Seccion({ Icono, titulo, texto, datos, foto, primera }) {
 }
 
 // Tabla de tarifas, leída del Apps Script para que siempre coincida con lo que se cobra.
-function Tarifas() {
-  const [config, setConfig] = useState(null);
-  useEffect(() => {
-    if (PROXIMAMENTE) return;
-    api.config().then((r) => setConfig(r.config)).catch(() => {});
-  }, []);
+function Tarifas({ config }) {
   const tarifas = config?.tarifas;
   const duraciones = config?.limites?.duraciones;
   if (!tarifas?.length || !duraciones?.length) return null;
@@ -146,7 +142,38 @@ function Tarifas() {
   );
 }
 
+// Anuncio de la tarjeta regalo de clases (solo si el script la tiene activa).
+function TarjetaRegalo({ oferta }) {
+  if (!oferta) return null;
+  return (
+    <section className="tarjeta grid md:grid-cols-[1.2fr_1fr] items-center" aria-labelledby="titulo-regalo">
+      <div className="px-6 py-8 sm:px-10 md:py-12 order-2 md:order-1">
+        <h2 id="titulo-regalo" className="titular text-[34px] sm:text-[52px]">
+          <span className="block text-white">Regala</span>
+          <span className="block text-[#14b4ff]">entrenamiento</span>
+        </h2>
+        <div className="raya mt-5" />
+        <p className="text-[#d9e6f2] text-lg sm:text-xl leading-snug mt-5 max-w-md">
+          Tarjeta regalo de <strong>{oferta.clases} clases</strong> del gimnasio por <strong>{euros(oferta.precio)}</strong>, válida {oferta.validezMeses} meses.
+          La recibes al momento por email, lista para imprimir o reenviar.
+        </p>
+        <a href="#/regalo" className="boton inline-block mt-7 px-7 py-3.5 text-base">
+          Comprar tarjeta regalo
+        </a>
+      </div>
+      <img src={fotoTarjeta} alt="" loading="lazy" className="order-1 md:order-2 w-full max-w-[260px] sm:max-w-[300px] mx-auto mt-8 md:my-8 rounded-2xl shadow-[0_0_40px_#1e90ff40]" />
+    </section>
+  );
+}
+
 export default function Inicio() {
+  // Una sola consulta al script para las tarifas y la tarjeta regalo.
+  const [config, setConfig] = useState(null);
+  useEffect(() => {
+    if (PROXIMAMENTE) return;
+    api.config().then((r) => setConfig(r.config)).catch(() => {});
+  }, []);
+
   return (
     <div className="space-y-6 sm:space-y-8">
       {SECCIONES.map((s, i) => (
@@ -168,7 +195,9 @@ export default function Inicio() {
         </ol>
       </section>
 
-      <Tarifas />
+      <TarjetaRegalo oferta={config?.reservasAbiertas === false ? null : config?.tarjetaRegalo} />
+
+      <Tarifas config={config} />
 
       <section className="text-center py-8">
         <h2 className="titular text-[34px] sm:text-[48px]">

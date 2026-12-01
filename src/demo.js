@@ -10,6 +10,7 @@ const CONFIG = {
   zonaHoraria: 'Europe/Madrid',
   horario: { 1: ENTRE_SEMANA, 2: ENTRE_SEMANA, 3: ENTRE_SEMANA, 4: ENTRE_SEMANA, 5: ENTRE_SEMANA, 6: SABADO, 7: DOMINGO },
   diasEspeciales: [],
+  tarjetaRegalo: { nombre: 'Tarjeta regalo BTBOX · 15 clases', clases: 15, precio: 45, validezMeses: 4 },
   tarifas: [
     { hasta: 1, nombre: '1 persona', precios: { 60: 10, 90: 15, 120: 18 } },
     { hasta: 2, nombre: 'Pareja (2 personas)', precios: { 60: 14, 90: 20, 120: 26 } },
@@ -62,6 +63,9 @@ export async function get(params) {
       acceso: { pin: '482913', magicLink: '' },
     };
   }
+  if (params.action === 'regaloEstado') {
+    return { ok: true, estado: 'Pagada', tarjeta: { id: params.tarjeta, clases: 15, precio: 45, nombre: 'Luis', apellidos: 'García', validoHasta: '01/04/2027' } };
+  }
   if (params.action === 'normas') {
     return { ok: true, normas: { version: 'demo', intro: ['Normas de ejemplo (modo demostración).'], secciones: [{ titulo: '1. Reservas', puntos: ['Respeta tu horario.'] }], cierre: { titulo: 'Gracias', parrafos: [], firma: 'BTBOX' } } };
   }
@@ -76,6 +80,7 @@ export async function get(params) {
 export async function post(body) {
   await espera(700);
   if (body.action === 'abandonar') return { ok: true };
+  if (body.action === 'regalo') return { ok: true, id: 'TR-DEMO', url: `${location.pathname}?regalo=ok&tarjeta=TR-DEMO&session_id=cs_demo` };
   if (body.action === 'cancelar') {
     const r = JSON.parse(sessionStorage.getItem(CLAVE) || 'null');
     return { ok: true, reembolsado: true, importe: r?.precio || 0 };

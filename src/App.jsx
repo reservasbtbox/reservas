@@ -5,12 +5,14 @@ import Confirmacion from './components/Confirmacion.jsx';
 import Inicio from './components/Inicio.jsx';
 import Normas from './components/Normas.jsx';
 import Proximamente from './components/Proximamente.jsx';
+import Regalo, { RegaloConfirmacion } from './components/Regalo.jsx';
 import Reserva from './components/Reserva.jsx';
 import { MODO_DEMO, PROXIMAMENTE } from './config.js';
 import { recordarPago } from './utils.js';
 
 // Stripe devuelve aquí con ?pago=ok&reserva=…&session_id=…  o  ?pago=cancelado&reserva=…
 // y el email de confirmación enlaza aquí con ?cancelar=…&token=…
+// Tras comprar una tarjeta regalo, Stripe devuelve con ?regalo=ok&tarjeta=…&session_id=…  o  ?regalo=cancelado
 // La reserva y el session_id (o el token) permiten ver el PIN o cancelar: se quitan de la URL al momento para que
 // no queden en el historial ni en enlaces compartidos, y se guardan solo en esta pestaña por si el cliente recarga.
 const CLAVE_RETORNO = 'btbox-retorno';
@@ -19,6 +21,13 @@ function leerRetorno() {
   const params = new URLSearchParams(window.location.search);
   const pago = params.get('pago');
   const cancelar = params.get('cancelar');
+  const regalo = params.get('regalo');
+  if (regalo) {
+    window.history.replaceState(null, '', window.location.pathname + '#/regalo');
+    const retorno = { regalo, tarjeta: params.get('tarjeta'), sessionId: params.get('session_id') };
+    if (regalo === 'ok') guardarRetorno(retorno);
+    return retorno;
+  }
   if (cancelar) {
     window.history.replaceState(null, '', window.location.pathname);
     const retorno = { cancelar, token: params.get('token') };
@@ -55,28 +64,33 @@ function guardarRetorno(retorno) {
 
 const retorno = leerRetorno();
 
-// Páginas: inicio (#/), reservas (#/reservar) y normas de uso (#/normas). Con # funcionan en GitHub Pages sin configurar nada.
+// Páginas: inicio (#/), reservas (#/reservar), tarjeta regalo (#/regalo) y normas de uso (#/normas). Con # funcionan en GitHub Pages sin configurar nada.
 const paginaDeHash = () => {
   const h = window.location.hash;
   if (h.startsWith('#/reservar')) return 'reservar';
   if (h.startsWith('#/normas')) return 'normas';
+  if (h.startsWith('#/regalo')) return 'regalo';
   return 'inicio';
 };
 
 export default function App() {
   const [vista, setVista] = useState(() => {
     if (retorno.cancelar) return 'cancelar';
+    if (retorno.regalo === 'ok' && retorno.tarjeta) return 'regalo-ok';
     return retorno.pago === 'ok' && retorno.reserva ? 'confirmacion' : 'reserva';
   });
   // Al volver de Stripe o desde el enlace de cancelación se abre directamente el bloque de reservas.
-  const [pagina, setPagina] = useState(() => (retorno.pago || retorno.cancelar ? 'reservar' : paginaDeHash()));
+  const [pagina, setPagina] = useState(() => {
+    if (retorno.regalo) return 'regalo';
+    return retorno.pago || retorno.cancelar ? 'reservar' : paginaDeHash();
+  });
   const pagoCancelado = retorno.pago === 'cancelado';
 
   useEffect(() => {
     const alCambiar = () => {
       const nueva = paginaDeHash();
-      // Salir al inicio cierra la confirmación o cancelación que se estuviera viendo.
-      if (nueva === 'inicio') {
+      // Salir a otra página cierra la confirmación o cancelación que se estuviera viendo.
+      if (nueva !== 'normas') {
         guardarRetorno(null);
         setVista('reserva');
       }
@@ -110,6 +124,11 @@ export default function App() {
             <a href="#/" className={`nav-enlace hidden sm:inline-block ${pagina === 'inicio' ? 'activo' : ''}`} aria-current={pagina === 'inicio' ? 'page' : undefined}>
               Inicio
             </a>
+            <a href="#/regalo" className={`nav-enlace ${pagina === 'regalo' ? 'activo' : ''}`} aria-current={pagina === 'regalo' ? 'page' : undefined}>
+              <span className="sm:hidden" aria-hidden="true">🎁</span>
+              <span className="hidden sm:inline">Tarjeta regalo</span>
+              <span className="sr-only sm:hidden">Tarjeta regalo</span>
+            </a>
             <a href="#/reservar" className="boton px-4 py-2.5 text-sm" aria-current={pagina === 'reservar' ? 'page' : undefined}>
               Reservar
             </a>
@@ -128,6 +147,12 @@ export default function App() {
           <Inicio />
         ) : pagina === 'normas' ? (
           <Normas />
+        ) : pagina === 'regalo' ? (
+          vista === 'regalo-ok' ? (
+            <RegaloConfirmacion tarjetaId={retorno.tarjeta} sessionId={retorno.sessionId} />
+          ) : (
+            <Regalo pagoCancelado={retorno.regalo === 'cancelado'} />
+          )
         ) : PROXIMAMENTE ? (
           <Proximamente />
         ) : vista === 'cancelar' ? (
