@@ -145,7 +145,7 @@ export default function Regalo({ pagoCancelado }) {
           {enviando ? 'Preparando el pago…' : 'Comprar y pagar'}
         </button>
         <p className="text-xs text-[#8fa4ba] leading-relaxed">
-          Pago seguro con Stripe. Al confirmarse, te enviaremos la tarjeta por email para que la imprimas o la reenvíes. Las clases se reservan
+          Pago seguro con Stripe. Al confirmarse, te enviaremos la tarjeta en PDF por email para que la imprimas o la reenvíes. Las clases se reservan
           contactando con el centro.
         </p>
       </form>
@@ -196,7 +196,7 @@ export function RegaloConfirmacion({ tarjetaId, sessionId }) {
           <p className="text-[#c7d6e5] mt-3">
             Tarjeta de <strong>{t.clases} clases</strong> para <strong>{t.nombre} {t.apellidos}</strong>, válida hasta el <strong>{t.validoHasta}</strong>.
           </p>
-          <p className="text-[#c7d6e5] mt-3">Te la hemos enviado por email para que la imprimas o la reenvíes. Referencia: {t.id}.</p>
+          <p className="text-[#c7d6e5] mt-3">Te la hemos enviado por email, en PDF, para que la imprimas o la reenvíes. Referencia: {t.id}.</p>
           <a href="#/" className="boton inline-block mt-7 px-5 py-3">Volver al inicio</a>
         </>
       )}
